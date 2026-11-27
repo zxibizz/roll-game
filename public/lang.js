@@ -17,7 +17,10 @@ import tr from './lang/tr.js';
 import zh from './lang/zh.js';
 
 export const GAME_LANGS = { en, de, es, fr, it, ja, ko, nl, pl, pt, ru, tr, zh };
-initI18n({ app: 'roll', langs: GAME_LANGS });   // (the choice is kept in `roll.lang`, as before game-kit)
+// the choice is kept in `roll.lang`, as before game-kit; inside the hub (all the games on one address, each under its
+// path) the language is the hub's (`hub.lang`), one for every game
+const IN_HUB = typeof location !== 'undefined' && new URL('..', location.href).pathname !== new URL('.', location.href).pathname;
+initI18n({ app: IN_HUB ? 'hub' : 'roll', langs: GAME_LANGS });
 
 // the title on the home screen letter by letter: each one bobs on its own beat, and the size follows the length of the name
 const h1 = typeof document !== 'undefined' && document.querySelector('h1[data-t-name]');

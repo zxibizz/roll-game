@@ -182,6 +182,7 @@
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20z"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 17.3 18.2 21l-1.6-7 5.4-4.7-7.2-.6L12 2 9.2 8.7 2 9.3 7.4 14l-1.6 7z"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 19h4V5H6zm8-14v14h4V5z"/></symbol>
@@ -211,9 +212,8 @@
 
 <main id="home" class="screen" hidden>
   <div class="bar">
-    <span class="pill stars num"><svg><use href="#i-star"/></svg><span id="bank">0</span></span>
+    <span class="tools"><a class="ib solid" id="btnHub" href="../" aria-label="All games" data-t-aria="hub" hidden><svg><use href="#i-back"/></svg></a><span class="pill stars num"><svg><use href="#i-star"/></svg><span id="bank">0</span></span></span>
     <span class="tools">
-      <a class="ib solid" id="btnHub" href="../" aria-label="All games" data-t-aria="hub" hidden><svg><use href="#i-grid"/></svg></a>
       <button class="ib solid upd" id="btnUpdate" aria-label="Update" data-t-aria="kit.update" hidden><svg><use href="#i-update"/></svg></button>
       <button class="ib solid" id="btnLang" aria-label="Language" data-t-aria="lang.title"><svg><use href="#i-globe"/></svg></button>
       <button class="ib solid" id="btnSet" aria-label="Settings" data-t-aria="kit.settings"><svg><use href="#i-gear"/></svg></button>
