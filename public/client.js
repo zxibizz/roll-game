@@ -4,6 +4,7 @@
 // home screen aside, which with the labels for screen readers comes from lang.js in the device's language.
 // The shell — the window, the canvas, sound, updates, the settings and language sheets — is game-kit's (kit/).
 import './lang.js';   // first: it puts the words in
+import { initNav, toHub, IN_HUB } from './hubnav.js';
 import { initShell, makeCanvas, checkSize, Quality, view as kitView } from './kit/shell.js';
 import { initUpdate, home as updateHome, updateWanted, checkNow } from './kit/update.js';
 import { langSheet, settingsSheet, anySheetOpen, closeTopSheet } from './kit/ui.js';
@@ -3479,7 +3480,10 @@ document.addEventListener('click', (e) => {
 const langs = langSheet({ beforeReload: persist, words: false });   // the device's language: the globe and its name, no words
 on('btnLang', () => langs.open());
 // opened inside the hub (all the family's games on one address, the game under its own path): a button back to it
-$('btnHub').hidden = new URL('..', location.href).pathname === new URL('.', location.href).pathname;
+$('btnHub').hidden = !IN_HUB;
+$('btnHub').addEventListener('click', (e) => { e.preventDefault(); toHub(); });
+// the phone's "back": in a run — the pause, on the home screen — out to the hub (hubnav.js)
+initNav({ inside: () => mode !== 'home', back: () => pause() });
 
 const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 const KEYS_Y = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 };

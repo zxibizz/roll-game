@@ -1,11 +1,12 @@
 // The offline cache of the game; the logic is in kit/sw-core.js. tools/release.mjs writes VERSION and ASSETS: run it
 // for every release (`node tools/release.mjs X.Y.Z`) and after adding or removing a file (`--assets`).
 // Music is not part of a version: it has its own cache, `roll-music-1` (the same name as before game-kit).
-const VERSION = '0.28.2';
+const VERSION = '0.28.3';
 const ASSETS = [
   './',
   'client.js',
   'core.js',
+  'hubnav.js',
   'icons/apple-touch-icon.png',
   'icons/favicon-64.png',
   'icons/icon-192.png',
