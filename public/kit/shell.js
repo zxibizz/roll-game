@@ -93,8 +93,9 @@ export function initShell({ resize = () => {}, ui = null } = {}) {
   let lastEnd = 0;
   document.addEventListener('touchend', (e) => {
     const t = performance.now();
-    // (not on controls: there it would swallow the second click, and they have touch-action: manipulation)
-    if (t - lastEnd < 400 && !e.target.closest('button, a, label, input, select, textarea')) e.preventDefault();
+    // (not on controls: there it would swallow the second click, and they have touch-action: manipulation; nor on an
+    // element marked data-tap, which counts quick taps of its own — a hidden developer gesture, say)
+    if (t - lastEnd < 400 && !e.target.closest('button, a, label, input, select, textarea, [data-tap]')) e.preventDefault();
     lastEnd = t;
   }, { passive: false });
   document.addEventListener('dblclick', (e) => e.preventDefault());

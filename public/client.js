@@ -401,8 +401,8 @@ function showHome() {
 }
 
 function startGame() {
-  if (updateWanted()) { location.reload(); return; }   // a new version is waiting to take over: it starts the run
   bankRun();
+  if (updateWanted()) { location.reload(); return; }   // a new version is waiting to take over: it starts the run
   world = new World(2 + ((Math.random() * 1e9) | 0));
   if (save.devMode) world.skipTo(devBiome());   // (for developers: from a later biome)
   resetView(); setMode('play');
@@ -928,7 +928,7 @@ function resize() {
   appW = kitView.w; appH = kitView.h; ui = kitView.ui;
   canvas = makeCanvas(document.body, canvas, { quality: quality.value, maxPx: MAX_PX, id: 'c' });
   cv = canvas.cv; ctx = canvas.ctx; dpr = canvas.dpr; W = canvas.W; H = canvas.H;
-  saves = 0; rowAlpha = 1; guard(ctx);
+  saves = 0; rowAlpha = 1; guard(ctx); pc = ctx;
   f = Math.min(W * 1.2, H * 0.9);
   // the ball's contact point sits at 84 % of the height on flat ground
   const dz = CAM_BACK, dy = -CAM_H, zc = dz * CP - dy * SP, yc = dy * CP + dz * SP;
@@ -2882,8 +2882,9 @@ MOVERS.glitch = (o, s, fog, rz, ...rest) => WALKERS[Math.floor(hash(rz, 3, 930) 
 
 // ---- pets: a hamster, a kitten, a chick running inside a clear ball ----
 // Seen from behind in a run (its feet take turns, its head turns with a lane change and shows an eye), face on at
-// home. They draw on `pc`: the game's canvas, or a small one for the icon of a pet just opened.
-let pc = ctx;
+// home. They draw on `pc`: the game's canvas (set by resize: a new size makes a new one), or a small one for the icon of
+// a pet just opened.
+let pc = null;
 const PETS = {
   hamster: { glass: [120, 190, 255], fur: ['#ffc98a', '#e8933f', '#c06a22'], pale: '#fff3e2', ear: '#c97434', inner: '#ffb0b5', pad: '#ffb0b5', eye: '#2a1a12' },
   kitten: { glass: [255, 150, 195], fur: ['#e3e7ec', '#aab2bd', '#7c8592'], pale: '#f7f8fa', ear: '#8a93a0', inner: '#ffb3c6', pad: '#ffc0cf', eye: '#22301f', iris: '#8fd16d', stripe: '#6c7480' },
@@ -3469,13 +3470,13 @@ on('btnPauseSet', openSettings);
 // the vibration switch: a buzz to feel it by; every button of the kit's sheets ticks like the game's own
 document.addEventListener('click', (e) => {
   const b = e.target.closest('#kitSettings button, #kitLangs button');
-  if (!b) return;
+  if (!b || b === devRow) return;   // (the developer row ticks by on())
   sfx.tap();
   if (b.classList.contains('sw')) haptic('land');
 });
 
 // The language: the device's by default, the globe on the home screen picks another one (choosing reloads the page)
-const langs = langSheet({ beforeReload: persist });
+const langs = langSheet({ beforeReload: persist, words: false });   // the device's language: the globe and its name, no words
 on('btnLang', () => langs.open());
 
 const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
@@ -3581,7 +3582,7 @@ window.__curve = (a, b) => { resetCurve(); curveRows(a, b); return CUR.slice((a 
 window.__figs = (a, b) => { const out = []; resetCurve(); for (let r = a; r <= b; r++) { growCurve(r); const l = out[out.length - 1]; if (!l || l.a !== FIG.a) out.push({ a: FIG.a, n: FIG.n, kind: FIG.kind }); } return out; };
 window.__update = checkNow;
 window.__res = () => ({ dpr, quality: quality.value, ui, W, H, qDone: quality.done });
-window.__watch = (gap, work) => { if (quality.watch(gap, work)) relayout(); };
+window.__watch = (gap, work) => { if (mode !== 'play') { quality.reset(); return; } if (quality.watch(gap, work)) relayout(); };
 window.__lean = (v) => { lean = v; draw(); const b = world.ball; return proj(b.x, b.y, b.z).slice(0, 2); };
 window.__draw = draw;
 window.__follow = follow;
