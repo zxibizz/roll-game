@@ -1,7 +1,8 @@
 // Game world: the track generator and the ball physics. No DOM here: the page draws the world (client.js),
 // the tests run it in Node (test/core.test.js).
-// When any file in public/ changes, bump VERSION here and in sw.js (a test checks they match).
-export const VERSION = '0.27.0';
+// The version lives in version.js (node tools/release.mjs X.Y.Z); it is passed on from here for the page and the tests.
+import { VERSION } from './version.js';
+export { VERSION };
 
 // ---- Tuning ----
 // The track has 7 lane slots. Usually the road takes the middle 5 (lanes 1..5); now and then it widens to all 7

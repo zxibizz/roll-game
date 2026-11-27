@@ -1,31 +1,40 @@
 // The page: draws the world from core.js in a hand-rolled perspective, reads the finger / mouse / keys and runs the
 // screens around the game: home, pause, results, settings. The road is grass and earth; the sky goes from day to
 // night to space with the distance. There are no words in the interface, only numbers and icons — the name on the
-// home screen aside, which with the labels for screen readers comes from i18n.js in the device's language.
-import { LANGS, LANG_ORDER, lang, pinned, deviceLang, setLang } from './i18n.js';   // first: it puts the words in
+// home screen aside, which with the labels for screen readers comes from lang.js in the device's language.
+// The shell — the window, the canvas, sound, updates, the settings and language sheets — is game-kit's (kit/).
+import './lang.js';   // first: it puts the words in
+import { initShell, makeCanvas, checkSize, Quality, view as kitView } from './kit/shell.js';
+import { initUpdate, home as updateHome, updateWanted, checkNow } from './kit/update.js';
+import { langSheet, settingsSheet, anySheetOpen, closeTopSheet } from './kit/ui.js';
+import { t } from './kit/i18n.js';
+import { perfStrip } from './kit/perf.js';
 import { World, setFinalBiome, VERSION, LANES, HALF, BIOME_SECS, secOf, secStart, secPos, R, INSET, BOX_H, RAMP_H, LOW_H, LOW_Z0, LOW_Z1, MAGNET_T, SHIELD_T, FLY_T, FLY_H, CAM_H, CAM_BACK, laneX, clamp, mulberry } from './core.js';
-import { initAudio, applyVolume, setHum, sfx, haptic, canHaptic, muffleMusic, audioTap } from './audio.js';
+import { initAudio, setHum, sfx, haptic, muffleMusic, audioTap } from './sounds.js';
 
 const $ = (id) => document.getElementById(id);
-const cv = $('c'), ctx = cv.getContext('2d');
-// Every alpha set on the canvas is multiplied by rowAlpha (1 but while a far row of a bent road fades in, see drawRow),
-// so the drawing code that sets its own alpha fades along without knowing.
-const ALPHA = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha');
-let rowAlpha = 1;
-Object.defineProperty(ctx, 'globalAlpha', { get() { return ALPHA.get.call(this) / rowAlpha; }, set(v) { ALPHA.set.call(this, v * rowAlpha); } });
+// The canvas is made anew for every size (kit/shell.js: a canvas from the markup came out blurry in Chrome on iOS), and
+// each new context gets the guards below.
+let canvas = null, cv = null, ctx = null;
+let rowAlpha = 1, saves = 0;
+function guard(ctx) {
+  // Every alpha set on the canvas is multiplied by rowAlpha (1 but while a far row of a bent road fades in, see drawRow),
+  // so the drawing code that sets its own alpha fades along without knowing.
+  const ALPHA = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, 'globalAlpha');
+  Object.defineProperty(ctx, 'globalAlpha', { get() { return ALPHA.get.call(this) / rowAlpha; }, set(v) { ALPHA.set.call(this, v * rowAlpha); } });
+  // On a bent road a sprite can come out mirrored, and its sizes negative: a negative radius makes the canvas throw,
+  // which cut a frame off half-way. Radii below zero are drawn as zero.
+  const ELLIPSE = ctx.ellipse, ARC = ctx.arc, RADIAL = ctx.createRadialGradient, pos = (r) => (r > 0 ? r : 0);
+  ctx.ellipse = function (x, y, rx, ry, ...rest) { return ELLIPSE.call(this, x, y, pos(rx), pos(ry), ...rest); };
+  ctx.arc = function (x, y, r, ...rest) { return ARC.call(this, x, y, pos(r), ...rest); };
+  ctx.createRadialGradient = function (x0, y0, r0, x1, y1, r1) { return RADIAL.call(this, x0, y0, pos(r0), x1, y1, pos(r1)); };
+  // And should anything still stop a frame half-way, the next one starts clean: every save is counted, and draw undoes
+  // what was left (a turned or faded canvas stayed so, and the road and the ball were gone for good).
+  const SAVE = ctx.save, RESTORE = ctx.restore;
+  ctx.save = function () { saves++; return SAVE.call(this); };
+  ctx.restore = function () { if (saves > 0) saves--; return RESTORE.call(this); };
+}
 function setRowAlpha(a) { const v = ctx.globalAlpha; rowAlpha = a; ctx.globalAlpha = v; }
-// On a bent road a sprite can come out mirrored, and its sizes negative: a negative radius makes the canvas throw,
-// which cut a frame off half-way. Radii below zero are drawn as zero.
-const ELLIPSE = ctx.ellipse, ARC = ctx.arc, RADIAL = ctx.createRadialGradient, pos = (r) => (r > 0 ? r : 0);
-ctx.ellipse = function (x, y, rx, ry, ...rest) { return ELLIPSE.call(this, x, y, pos(rx), pos(ry), ...rest); };
-ctx.arc = function (x, y, r, ...rest) { return ARC.call(this, x, y, pos(r), ...rest); };
-ctx.createRadialGradient = function (x0, y0, r0, x1, y1, r1) { return RADIAL.call(this, x0, y0, pos(r0), x1, y1, pos(r1)); };
-// And should anything still stop a frame half-way, the next one starts clean: every save is counted, and draw undoes
-// what was left (a turned or faded canvas stayed so, and the road and the ball were gone for good).
-const SAVE = ctx.save, RESTORE = ctx.restore;
-let saves = 0;
-ctx.save = function () { saves++; return SAVE.call(this); };
-ctx.restore = function () { if (saves > 0) saves--; return RESTORE.call(this); };
 function cleanCanvas() {
   while (saves > 0) ctx.restore();
   if (rowAlpha !== 1) setRowAlpha(1);
@@ -34,7 +43,7 @@ function cleanCanvas() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
 }
 const $hud = $('hud'), $score = $('score'), $starN = $('starN'), $hudStars = $('hudStars'), $hint = $('hint');
-const $home = $('home'), $pause = $('pause'), $over = $('over'), $set = $('set');
+const $home = $('home'), $pause = $('pause'), $over = $('over');
 
 const SLAB = 0.35, VIEW = 46;       // track thickness, rows drawn ahead
 const VIEW_FAR = 20;                // and this many more in the last biome, where the road ahead loops and rolls
@@ -377,8 +386,7 @@ function resetView() {
 
 function goHome() {
   bankRun();
-  checkUpdate();   // (its answer comes later: the button shows up on the home screen when a new version is ready)
-  if (reloadWanted) { location.reload(); return; }
+  updateHome();   // a version that took over meanwhile reloads now; otherwise ask for one (the button shows up later)
   world = new World(1); skinView = skinAt;
   resetView(); setMode('home'); showHome();
 }
@@ -393,9 +401,8 @@ function showHome() {
 }
 
 function startGame() {
-  if (swAsked) return;   // the update button was tapped: the page is about to reload
+  if (updateWanted()) { location.reload(); return; }   // a new version is waiting to take over: it starts the run
   bankRun();
-  if (reloadWanted) { location.reload(); return; }
   world = new World(2 + ((Math.random() * 1e9) | 0));
   if (save.devMode) world.skipTo(devBiome());   // (for developers: from a later biome)
   resetView(); setMode('play');
@@ -414,7 +421,7 @@ function pause() {
 // a paused run goes on after 3-2-1: at speed there is no time to find the ball again
 function resume() {
   if (mode !== 'pause') return;
-  $set.hidden = true;
+  sets.close();   // (the settings may be open over the pause)
   clearRun();   // from here on the stored run is out of date; hiding or pausing stores it afresh
   count = COUNT_T * 3; setMode('count'); sfx.count(false);
 }
@@ -638,7 +645,7 @@ function update(dt) {
     if (parts.length < 120) spray(1, { x: b.x + rnd(-0.25, 0.25), y: b.y + rnd(-0.1, 0.1), z: b.z - 0.1 }, () => ({ vx: rnd(-0.4, 0.4), vy: rnd(-0.6, 0.2), vz: world.v * 0.25, g: 0.5, life: rnd(0.4, 0.8), size: rnd(0.01, 0.02), color: Math.random() < 0.5 ? '#fff3b0' : '#ffffff' }));
   }
   const events = world.events.splice(0);
-  if (perfLog) perfEvs = events;
+  if (perf) perf.event(...events);
   for (const e of events) onEvent(e);
   follow();
   if (world.state === 'run') {
@@ -909,47 +916,19 @@ function upAngle(p, x, y, z) {
 
 // The canvas has at most MAX_PX pixels: a tablet at its full density costs two to three times a phone's frame for a
 // picture one hardly sees as sharper. On top of that `quality` scales it down step by step while frames are slow
-// (see watchFrames), for this visit only. The page's buttons and counters grow with the screen (`ui`), as long as
+// (Quality in kit/shell.js), for this visit only. The page's buttons and counters grow with the screen (`ui`), as long as
 // the tallest card (about 330 px with a new record and a new ball) still fits under the top bar.
-const MAX_PX = 2.5e6, Q_MIN = 0.6;
-let quality = 1, ui = 1;
-// The game installed on an iPhone (as in the snake): iOS makes the window shorter than the screen by the status bar and
-// leaves an empty strip at the bottom; the page can't draw there unless it is itself as tall as the screen. So in that
-// case the page, the canvas and the screens take the screen's height (--app-h, the `tall` class; CSS puts them inside the
-// page, absolute: iOS clips fixed elements at the short window's edge). Only when the width matches the screen and the
-// difference is a strip, not a keyboard. The window height itself is not watched: iOS switches it back and forth.
-const IOS_PWA = navigator.standalone === true && /iPhone|iPod/.test(navigator.userAgent || '');
-// (the `pwa` class — the status bar lies over the page — is set by a line in index.html, before the first paint)
-let appW = 0, appH = 0, tall = false;
-// the screen's height in the current orientation (iOS reports the screen in portrait)
-const screenH = () => (innerHeight >= innerWidth ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height));
-function fullHeight() {
-  const iw = innerWidth, ih = innerHeight;
-  if (!IOS_PWA || !screen.width || !screen.height) return ih;
-  const portrait = ih >= iw, sh = portrait ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
-  const sw = portrait ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height);
-  return Math.abs(sw - iw) < 2 && sh > ih && sh - ih < 120 ? sh : ih;
-}
-// iOS does not always say when the window changes: the loop looks itself twice a second, and the page's events only
-// ask for a look (a new layout rebuilds the whole canvas: only when the size really changed)
-let sizeAt = -Infinity;
-function checkSize(t, force = false) {
-  if (!force && t - sizeAt < 500) return;
-  sizeAt = t;
-  if (innerWidth !== appW || fullHeight() !== appH) relayout();
-}
-const sizeNow = () => checkSize(performance.now(), true);
+const MAX_PX = 2.5e6;
+const quality = new Quality();   // see kit/shell.js: steps the resolution down while frames are slow, for this visit
+let ui = 1, appW = 0, appH = 0;
+// The window (kit/shell.js): its size, the installed iPhone window stretched to the screen (`tall`, --app-h), the
+// interface scale on tablets (`ui`, --ui, 1 to 1.5 as long as the tallest card fits).
 function resize() {
   fxAt = null;   // the pause button may have moved: find it again
-  appW = innerWidth; appH = fullHeight(); tall = appH !== innerHeight || (IOS_PWA && appH === screenH());
-  document.documentElement.style.setProperty('--app-h', tall ? `${appH}px` : '');
-  document.documentElement.classList.toggle('tall', tall);
-  if (tall) scrollTo(0, 0);
-  dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(MAX_PX / (appW * appH))) * quality;
-  ui = clamp(Math.min(Math.min(appW, appH) / 480, (appH - 40) / 420), 1, 1.5);
-  document.documentElement.style.setProperty('--ui', ui);
-  W = cv.width = Math.round(appW * dpr);
-  H = cv.height = Math.round(appH * dpr);
+  appW = kitView.w; appH = kitView.h; ui = kitView.ui;
+  canvas = makeCanvas(document.body, canvas, { quality: quality.value, maxPx: MAX_PX, id: 'c' });
+  cv = canvas.cv; ctx = canvas.ctx; dpr = canvas.dpr; W = canvas.W; H = canvas.H;
+  saves = 0; rowAlpha = 1; guard(ctx);
   f = Math.min(W * 1.2, H * 0.9);
   // the ball's contact point sits at 84 % of the height on flat ground
   const dz = CAM_BACK, dy = -CAM_H, zc = dz * CP - dy * SP, yc = dy * CP + dz * SP;
@@ -3431,13 +3410,16 @@ const turnSkin = (d) => { skinView = (skinView + d + SKINS.length) % SKINS.lengt
 on('skPrev', () => turnSkin(-1));
 on('skNext', () => turnSkin(1));
 
-// settings: one sheet for the home screen and the pause
-const $vol = $('volRange'), $music = $('musicRange'), $haptic = $('hapticSw');
+// settings: one sheet for the home screen and the pause (kit/ui.js: volume, music, vibration where the web can
+// vibrate), with a line for developers at the bottom when developer mode is on
+const devRow = document.createElement('button');
+devRow.className = 'sl dvl'; devRow.id = 'btnDev'; devRow.hidden = true;
+devRow.setAttribute('aria-label', t('a11y.dev')); devRow.dataset.tAria = 'a11y.dev';
+devRow.innerHTML = '<svg><use href="#i-dev"/></svg><span class="gap"></span><svg><use href="#i-right"/></svg>';
+const sets = settingsSheet(save, { save: persist, music: true, preview: () => sfx.preview(), rows: [devRow] });
 function openSettings() {
-  $vol.value = Math.round(save.vol * 100); $music.value = Math.round(save.music * 100);
-  $('hapticRow').hidden = !canHaptic(); $haptic.setAttribute('aria-checked', String(!!save.haptic));
-  $('btnDev').hidden = !save.devMode;
-  $set.hidden = false;
+  devRow.hidden = !save.devMode;
+  sets.open();
 }
 // ---- For developers ----
 // Hidden from everyone else: seven quick taps on the version on the home screen turn developer mode on (it is kept),
@@ -3457,7 +3439,7 @@ $('ver').addEventListener('click', () => {
 });
 function openDev() {
   showDevBiome(); $('devStars').value = save.stars; $('devBest').value = save.best;
-  $set.hidden = true; $dev.hidden = false;
+  sets.close(); $dev.hidden = false;
 }
 // a number typed in: a whole one, 0 or more; anything else leaves the value as it was
 const devNum = (el, was) => { const n = Math.floor(Number(el.value)); return el.value.trim() !== '' && Number.isFinite(n) && n >= 0 ? Math.min(n, 9999999) : was; };
@@ -3484,32 +3466,17 @@ on('devPrev', () => turnDev(-1));
 on('devNext', () => turnDev(1));
 on('btnSet', openSettings);
 on('btnPauseSet', openSettings);
-on('btnSetDone', () => { $set.hidden = true; });
-$set.addEventListener('click', (e) => { if (e.target === $set) $set.hidden = true; });
-for (const [el, key] of [[$vol, 'vol'], [$music, 'music']]) {
-  el.addEventListener('input', () => { save[key] = el.value / 100; applyVolume(); });
-  el.addEventListener('change', () => { persist(); if (key === 'vol') sfx.preview(); });   // released: hear the new level
-}
-on('hapticSw', () => { save.haptic = !save.haptic; $haptic.setAttribute('aria-checked', String(save.haptic)); persist(); haptic('land'); });
+// the vibration switch: a buzz to feel it by; every button of the kit's sheets ticks like the game's own
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('#kitSettings button, #kitLangs button');
+  if (!b) return;
+  sfx.tap();
+  if (b.classList.contains('sw')) haptic('land');
+});
 
 // The language: the device's by default, the globe on the home screen picks another one (choosing reloads the page)
-const $langs = $('langs');
-on('btnLang', () => {
-  const opt = (code, label, on, cls = '') =>
-    `<button class="${cls}${on ? ' on' : ''}" data-lang="${code}"${code ? ` lang="${code}"` : ''}>${label}</button>`;
-  $('langList').innerHTML = opt('', `<svg><use href="#i-globe"/></svg>${LANGS[deviceLang]['lang.name']}`, !pinned, 'auto') +
-    LANG_ORDER.map((c) => opt(c, LANGS[c]['lang.name'], pinned && c === lang)).join('');
-  $langs.hidden = false;
-});
-$('langList').addEventListener('click', (e) => {
-  const b = e.target.closest('[data-lang]');
-  if (!b) return;
-  const code = b.dataset.lang || null;
-  if (code === (pinned ? lang : null)) { $langs.hidden = true; return; }
-  persist(); setLang(code);
-});
-on('btnLangDone', () => { $langs.hidden = true; });
-$langs.addEventListener('click', (e) => { if (e.target === $langs) $langs.hidden = true; });
+const langs = langSheet({ beforeReload: persist });
+on('btnLang', () => langs.open());
 
 const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 const KEYS_Y = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 };
@@ -3521,16 +3488,14 @@ addEventListener('keydown', (e) => {
     act(0, KEYS_Y[e.code]);
   } else if (e.code === 'Space' || e.code === 'Enter') {
     if (e.target.closest('button')) return;   // the focused button gets its click
-    if (!$langs.hidden) $langs.hidden = true;
-    else if (!$dev.hidden) closeDev();
-    else if (!$set.hidden) $set.hidden = true;
+    if (!$dev.hidden) closeDev();
+    else if (closeTopSheet()) { /* a sheet was closed */ }
     else if (steerable()) { if (e.code === 'Space') act(0, -1); }
     else if (mode === 'home' || (mode === 'over' && !$('overActs').classList.contains('wait'))) startGame();
     else if (mode === 'pause') resume();
-  } else if (e.code === 'Escape' || e.code === 'KeyP') {
-    if (!$langs.hidden) $langs.hidden = true;
-    else if (!$dev.hidden) closeDev();
-    else if (!$set.hidden) $set.hidden = true;
+  } else if (e.code === 'Escape' || e.code === 'KeyP') {   // (Escape over a kit sheet is the sheet's: kit/ui.js)
+    if (!$dev.hidden) closeDev();
+    else if (closeTopSheet()) { /* a sheet was closed */ }
     else if (mode === 'pause') resume(); else pause();
   }
 });
@@ -3538,10 +3503,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) pause
 addEventListener('pagehide', saveRun);
 
 let last = performance.now(), stillSince = null, stillDirty = false;
-// ?perf in the address: every frame's times (and the world's events in it) go into window.__frames for a script to read;
-// __frames.auto = true lets the bot play
-const perfLog = new URLSearchParams(location.search).has('perf') ? (window.__frames = []) : null;
-let perfEvs = [];
+// ?perf in the address (kit/perf.js): every frame's times and the world's events in it go into window.__frames for a
+// script to read (with upd and drw, the update and the drawing apart); __frames.auto = true lets the bot play
+const perf = perfStrip();
+let qWant = false, framePrev = null;
 // The next frame is requested first: an error in one frame must not stop the game for good.
 function frame(t) {
   requestAnimationFrame(frame);
@@ -3549,77 +3514,29 @@ function frame(t) {
   last = t;
   try {
     if (qWant) { qWant = false; relayout(); }   // a lower resolution starts with a fresh frame, never mid-frame
-    checkSize(t);
+    checkSize(t);   // (kit/shell.js: at most twice a second)
     // Under the pause and the results the scene stands still behind a blur: it is drawn a few more times and then
     // left alone (the phone has to blur it anew for every new picture; it also stays cooler, and a hot phone slows down)
     stillSince = mode === 'pause' || mode === 'over' ? stillSince ?? t : null;
     const still = stillSince !== null && t - stillSince > (mode === 'over' ? 1300 : 80) && !stillDirty;
     const t0 = performance.now();
-    if (perfLog && perfLog.auto && mode === 'play') world.auto();
-    perfEvs = [];
+    if (perf && perf.log.auto && mode === 'play') world.auto();
     update(dt);
     const t1 = performance.now();
     if (!still) { draw(); stillDirty = false; }
-    if (perfLog) {
-      perfLog.push({ gap: t - (watchFrames.prev ?? t), upd: t1 - t0, drw: performance.now() - t1, evs: perfEvs, at: t });
-      if (perfLog.length > 3600) perfLog.splice(0, 600);
-      if (!still) drawPerf(t);
+    if (perf) {
+      perf.frame(t, performance.now() - t0, { upd: t1 - t0, drw: performance.now() - t1 });
+      if (!still) perf.draw(ctx, W, H, dpr, `v${VERSION} q${quality.value.toFixed(2)}`);
     }
-    watchFrames(t - (watchFrames.prev ?? t), performance.now() - t0);
+    // only frames of a run count for the resolution (a menu over a still scene says nothing)
+    if (mode === 'play') { if (quality.watch(t - (framePrev ?? t), performance.now() - t0)) qWant = true; } else quality.reset();
     matchEdge(t);
-    watchFrames.prev = t;
+    framePrev = t;
   } catch (e) {
     console.error(e);
   }
 }
 
-// ?perf on a phone: a strip at the bottom with the last two seconds of frames (a bar each: the gap since the last one;
-// green under 20 ms, yellow under 34, red above; the dark part is the script's own work), and the worst frame of the
-// last ten seconds with what happened in it — to be read off a screenshot.
-function drawPerf(now) {
-  const n = 120, from = Math.max(0, perfLog.length - n), bw = W / n, base = H - 4 * dpr, k = 2 * dpr;   // 2 px a millisecond
-  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.fillRect(0, base - 70 * k, W, 70 * k + 4 * dpr);
-  for (let i = from; i < perfLog.length; i++) {
-    const fr = perfLog[i], x = (i - from) * bw;
-    ctx.fillStyle = fr.gap < 20 ? '#3c3' : fr.gap < 34 ? '#ec3' : '#e33'; ctx.fillRect(x, base - Math.min(70, fr.gap) * k, bw - 1, Math.min(70, fr.gap) * k);
-    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x, base - Math.min(70, fr.upd + fr.drw) * k, bw - 1, Math.min(70, fr.upd + fr.drw) * k);
-  }
-  let worst = null;
-  const gaps = [];
-  for (let i = perfLog.length - 1; i >= 0 && now - perfLog[i].at < 10000; i--) {
-    gaps.push(perfLog[i].gap);
-    if (!worst || perfLog[i].gap > worst.gap) worst = { ...perfLog[i], prev: perfLog[i - 1] };
-  }
-  gaps.sort((a, b) => a - b);
-  const q = (p) => (gaps.length ? gaps[Math.min(gaps.length - 1, Math.floor(p * gaps.length))].toFixed(0) : '-');
-  ctx.fillStyle = '#fff'; ctx.font = `${11 * dpr}px system-ui, sans-serif`; ctx.textBaseline = 'top';
-  ctx.fillText(`v${VERSION} ${W}x${H} q${quality.toFixed(2)}  10s: p50 ${q(0.5)} p95 ${q(0.95)} p99 ${q(0.99)} max ${q(1)} ms`, 4 * dpr, base - 70 * k + 3 * dpr);
-  if (worst) {
-    const ev = [...(worst.prev ? worst.prev.evs : []), '|', ...worst.evs].join(' ');
-    ctx.fillText(`worst ${worst.gap.toFixed(0)} ms: js ${(worst.upd + worst.drw).toFixed(1)}; events ${ev}`, 4 * dpr, base - 70 * k + 17 * dpr);
-  }
-  ctx.restore();
-}
-
-// Slow frames during a run lower the resolution a step (to Q_MIN at most) for the rest of the visit. Only when the
-// script's own work is heavy too: a screen held to 30 frames a second (a phone saving its battery) with cheap frames
-// is left alone. A step that did not make the frames at least a tenth quicker is taken back, and then nothing is
-// tried any more: the time goes somewhere the resolution does not help. Never back up otherwise: a picture going
-// sharp and soft by turns is worse than either.
-const Q_WINDOW = 90, Q_SLOW = 22, Q_DRAW = 9, Q_STEP = 0.85, Q_GAIN = 0.9;
-let qFrames = 0, qGap = 0, qWork = 0, qWant = false, qDone = false, qBefore = null;   // qBefore: { quality, gap } of the last step
-function watchFrames(gap, work) {
-  if (qDone || mode !== 'play' || document.hidden || gap <= 0 || gap > 200) { qFrames = qGap = qWork = 0; return; }
-  qFrames++; qGap += gap; qWork += work;
-  if (qFrames < Q_WINDOW) return;
-  const avg = qGap / qFrames, slow = avg > Q_SLOW && qWork / qFrames > Q_DRAW;
-  qFrames = qGap = qWork = 0;
-  if (qBefore && avg > qBefore.gap * Q_GAIN) { quality = qBefore.quality; qDone = true; qWant = true; return; }   // it did not help
-  qBefore = null;
-  if (!slow || quality <= Q_MIN) return;
-  qBefore = { quality, gap: avg };
-  quality = Math.max(Q_MIN, quality * Q_STEP); qWant = true;
-}
 // The page's background follows the grass of the biome under the ball: wherever the canvas does not reach for a moment
 // (an iPhone window that has just changed its height, before the page is laid out to the screen again), the gap reads
 // as more of the road rather than a black cut-out.
@@ -3634,54 +3551,13 @@ function matchEdge(t) {
 }
 function relayout() { resize(); follow(); hudStar = null; stillDirty = true; }   // a new size clears the canvas
 
-// A new version downloads in the background and waits for the player: the home screen shows an update button, and
-// a tap lets it take over and reloads the page. The game also asks for a new version itself — on start, when it comes
-// back to the screen and on the way to the home screen, at most once a minute: an app kept open in the background
-// would otherwise only hear of one when it is started anew. Should a new version take over some other way (every
-// window closed but this one), the page reloads on the home screen or when the player gets there (a stored run
-// belongs to the version that made it).
-let reloadWanted = false, swReg = null, swChecked = -Infinity, swAsked = false;
-const $upd = $('btnUpdate');
-function checkUpdate() {
-  if (!swReg || performance.now() - swChecked < 60e3) return;
-  swChecked = performance.now();
-  swReg.update().catch(() => {});   // offline: next time
-}
-function watchUpdate(reg) {
-  const show = () => {
-    $upd.hidden = !(reg.waiting && navigator.serviceWorker.controller);
-    if (!swAsked) { $upd.disabled = false; $upd.classList.remove('busy'); }
-  };
-  const follow = (sw) => { if (sw) sw.addEventListener('statechange', show); };
-  reg.addEventListener('updatefound', () => follow(reg.installing));
-  follow(reg.installing);   // one may be on its way already (the browser checks on load by itself)
-  show();
-}
-if ('serviceWorker' in navigator && location.protocol !== 'file:') {
-  const hadController = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (!hadController && !swAsked) return;   // the very first install: nothing old is running
-    if (mode === 'home' && $set.hidden) location.reload(); else reloadWanted = true;
-  });
-  navigator.serviceWorker.register('sw.js').then((reg) => { swReg = reg; watchUpdate(reg); checkUpdate(); }).catch(() => {});
-  // back on the screen: only on the home screen, never in the middle of a run (an install downloads every file)
-  document.addEventListener('visibilitychange', () => { if (!document.hidden && mode === 'home') checkUpdate(); });
-}
-on('btnUpdate', () => {
-  const w = swReg && swReg.waiting;
-  if (!w || !navigator.serviceWorker.controller) { $upd.hidden = true; return; }
-  swAsked = true; $upd.disabled = true; $upd.classList.add('busy');
-  w.postMessage('skip');   // it takes over, controllerchange reloads the page
-  setTimeout(() => location.reload(), 3000);   // should that not come (the worker was replaced meanwhile): reload anyway
-});
+// A new version downloads in the background and waits for the player (kit/update.js): the home screen shows the update
+// button; a version that took over some other way reloads the page on the home screen or on the way there.
+initUpdate({ button: $('btnUpdate'), idle: () => mode === 'home' && !anySheetOpen() && $dev.hidden });
 
 initAudio(save);
-addEventListener('resize', relayout);
-if (window.visualViewport) visualViewport.addEventListener('resize', sizeNow);
-addEventListener('pageshow', sizeNow);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { stillDirty = true; setTimeout(sizeNow, 300); } });   // the canvas may have been dropped meanwhile
-addEventListener('scroll', () => { if (tall && (scrollX || scrollY)) scrollTo(0, 0); });   // a page taller than its window must not move
-resize();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) stillDirty = true; });   // the canvas may have been dropped meanwhile
+initShell({ resize: relayout });
 if (!restoreRun()) goHome();
 requestAnimationFrame(frame);
 
@@ -3703,9 +3579,9 @@ window.__frameOk = () => { const m = ctx.getTransform(); let bad = -1; for (let 
 window.__curve = (a, b) => { resetCurve(); curveRows(a, b); return CUR.slice((a - curBase) * 12, (b - curBase + 1) * 12); };
 // the figures of the last biome's road from row a to row b
 window.__figs = (a, b) => { const out = []; resetCurve(); for (let r = a; r <= b; r++) { growCurve(r); const l = out[out.length - 1]; if (!l || l.a !== FIG.a) out.push({ a: FIG.a, n: FIG.n, kind: FIG.kind }); } return out; };
-window.__update = () => { swChecked = -1e9; checkUpdate(); };
-window.__res = () => ({ dpr, quality, ui, W, H, qDone });
-window.__watch = (gap, work) => { watchFrames(gap, work); if (qWant) { qWant = false; relayout(); } };
+window.__update = checkNow;
+window.__res = () => ({ dpr, quality: quality.value, ui, W, H, qDone: quality.done });
+window.__watch = (gap, work) => { if (quality.watch(gap, work)) relayout(); };
 window.__lean = (v) => { lean = v; draw(); const b = world.ball; return proj(b.x, b.y, b.z).slice(0, 2); };
 window.__draw = draw;
 window.__follow = follow;

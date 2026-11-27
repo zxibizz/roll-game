@@ -127,8 +127,8 @@ Site: `https://roll.games.bubas.cc`.
 - Waves stay sparse all the way: the speed alone makes later sections harder. Rows hidden behind a crest have no
   obstacles.
 - There are no words in the game, only numbers and icons — the name aside. The name, the install description and the
-  labels screen readers read for the buttons come in 13 languages (`public/i18n.js`, `public/lang/*.js`, a manifest
-  per language): the device's language by default, the globe on the home screen picks another one (`roll.lang`,
+  labels screen readers read for the buttons come in 13 languages (`public/lang.js`, `public/lang/*.js`, a manifest
+  per language; the shell's words come from game-kit): the device's language by default, the globe on the home screen picks another one (`roll.lang`,
   `?lang=xx`, `?lang=auto`). Each language has a name of its own for the game: Roll, Kugel, Bolita, Boule, Pallina,
   Balletje, Kulka, Bolinha, Yuvarlan, a Russian one, コロコロ, 데굴데굴, 滚滚球. The title's size follows its length.
 - Bonuses: a bubble with an icon lies on the track about every 100–150 rows, on the path or one lane off it, in a
@@ -183,7 +183,7 @@ Site: `https://roll.games.bubas.cc`.
 - The camera follows 60 % of the ball's sideways move, more on a narrow screen, so the ball never leaves the screen
   in the outer lanes.
 - The world advances in steps of at most 1/60 s, so on a slow frame the ball can't skip an obstacle or a star.
-- Sound (`public/audio.js`): everything is synthesized and kept low (150–800 Hz) — a hum of the rolling ball that
+- Sound (`public/sounds.js`, on game-kit's `kit/audio.js`): everything is synthesized and kept low (150–800 Hz) — a hum of the rolling ball that
   follows the speed, jump, landing, crash, fall, a rising note for stars taken in a row, section, countdown, record.
   Music: five CC0 tracks in `public/music/` (32 kHz, 64 kbps), a random one after another, played through Web Audio
   without an `<audio>` element (no "now playing" card on the lock screen, the iPhone silent switch is obeyed), kept
@@ -205,15 +205,21 @@ jump — only when something is 0.75 s ahead, and one never steers round anythin
 
 ## Layout
 
-- `public/` — the game: `index.html` (screens), `client.js` (drawing, input, screens), `core.js` (world), `audio.js`
-  (sound, music, vibration), `music/`, `sw.js` (offline cache),
-  `manifest.webmanifest`, `icons/`.
-- `server/server.js` — Node 22 without dependencies: static files and `/healthz`.
-- `test/` — `node --test test/*.test.js`.
+- `public/` — the game: `index.html` (screens), `client.js` (drawing, input, screens), `core.js` (world), `sounds.js`
+  (the game's sounds, the hum and the wind), `lang.js` and `lang/` (the game's words), `music/`, `version.js` and
+  `sw.js` (the version and the offline cache), `manifest*.webmanifest`, `icons/`.
+- `public/kit/` — the shell from [game-kit](https://github.com/zxibizz/game-kit) (since 0.28.0): the window and the
+  canvas, the resolution stepping down on slow devices, sound and music, the update button, the language and settings
+  sheets, `?perf`. **Not edited here**: change it in game-kit and run `node tools/kit-sync.mjs ../game-kit --ref vX.Y.Z`
+  (`kit.lock.json` records the version; `test/kit.test.js` fails on a local edit).
+- `server/server.js` — Node 22 without dependencies: static files and `/healthz` (`server/kit-server.js`).
+- `test/` — `node --test test/*.test.js`: `core.test.js` (the world), `words.test.js`, `kit.test.js` (from game-kit:
+  the server, the offline file list and versions, the page, 13 languages).
 
 ## Releasing
 
-1. Change something, bump `VERSION` in `public/core.js` and `public/sw.js` (a test checks they match), run the tests.
+1. Change something, `node tools/release.mjs X.Y.Z` (the version in `public/version.js`, `public/sw.js` and
+   `package.json`, and the offline file list; a test checks them), run the tests.
 2. Push a `vX.Y.Z` tag: GitHub Actions runs the tests and publishes `ghcr.io/zxibizz/roll-game:X.Y.Z`;
    Flux in the home cluster picks up `0.x` tags by itself.
 

@@ -1,0 +1,100 @@
+/* The shell's styles, shared by the games. A game sets its colours in :root (--bg, --ink, --glass, --cta, --cta-ink,
+   --cta-edge, --accent) and adds its own rules after this file. */
+:root { --bg: #1b2233; --ink: #1d2433; --glass: rgba(255, 255, 255, .8); --cta: #ffd23f; --cta-ink: #3a2a00; --cta-edge: #d9a900;
+  --accent: #2b6fd6; --ui: 1;
+  --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
+  --left: env(safe-area-inset-left, 0px); --right: env(safe-area-inset-right, 0px); }
+/* the status bar over an installed page frosts what is under it: the top row steps down from it (kit/shell.js) */
+:root.pwa { --top: calc(env(safe-area-inset-top, 0px) + 16px); }
+/* until the words are in, the page stays hidden (kit/i18n.js removes the class) */
+:root.loading body { visibility: hidden; }
+html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #fff; }
+canvas { display: block; position: fixed; top: 0; left: 0; touch-action: none; }
+/* installed on an iPhone (`tall` and --app-h, kit/shell.js): the page is as tall as the screen and everything lives
+   inside it — iOS clips fixed elements at the edge of its shorter window */
+:root.tall, :root.tall body { height: var(--app-h); }
+:root.tall body { position: relative; }
+:root.tall canvas, :root.tall .screen, :root.tall .hud, :root.tall .ver { position: absolute; }
+button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; touch-action: manipulation; }
+svg { width: 1em; height: 1em; fill: currentColor; display: block; }
+[hidden] { display: none !important; }
+.num { font-variant-numeric: tabular-nums; }
+
+/* a screen over the game; .tint dims and softly blurs what is under it */
+.screen { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
+  padding: calc(var(--top) + 12px) calc(var(--right) + 16px) calc(var(--bottom) + 16px) calc(var(--left) + 16px);
+  box-sizing: border-box; color: #fff; animation: kit-fade .25s both; }
+@keyframes kit-fade { from { opacity: 0; } }
+.screen.tint { background: rgba(10, 14, 30, .38); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+/* the top row of a screen or of the game */
+.bar { align-self: stretch; display: flex; justify-content: space-between; align-items: center; min-height: 44px; gap: 10px; }
+.tools { display: flex; gap: 10px; }
+.hud { position: fixed; top: var(--top); left: 0; right: 0; display: flex; align-items: center; gap: 10px;
+  padding: 10px calc(14px + var(--right)) 10px calc(14px + var(--left)); pointer-events: none; }
+.hud > * { pointer-events: auto; }
+
+/* round icon buttons: .ib in bars (44 px, the least for a finger), .ob outlined in cards, .cta the big yellow one */
+.ib { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 26px;
+  background: rgba(255, 255, 255, .28); }
+.ib.solid { background: var(--glass); box-shadow: 0 2px 10px rgba(0, 0, 0, .12); color: var(--ink);
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.ib:active, .ob:active { transform: scale(.92); }
+.ib:disabled { opacity: .4; }
+.ob { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 30px;
+  border: 2px solid rgba(29, 36, 51, .28); box-sizing: border-box; }
+.cta { width: 104px; height: 104px; border-radius: 50%; background: var(--cta); color: var(--cta-ink); font-size: 60px;
+  display: grid; place-items: center; box-shadow: 0 6px 0 var(--cta-edge), 0 14px 30px rgba(0, 0, 0, .25);
+  transition: transform .08s, box-shadow .08s; }
+.cta:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--cta-edge), 0 6px 14px rgba(0, 0, 0, .25); }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 20px;
+  background: var(--glass); color: var(--ink); font-weight: 700; font-size: 18px; box-shadow: 0 2px 10px rgba(0, 0, 0, .12); }
+.pill svg { font-size: 20px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 12px; border-radius: 18px;
+  background: rgba(29, 36, 51, .08); font-weight: 700; font-size: 17px; }
+/* a new version is ready: the update button stands out next to the globe and the gear */
+.ib.upd { background: var(--cta); color: var(--cta-ink); box-shadow: 0 3px 0 var(--cta-edge), 0 6px 16px rgba(0, 0, 0, .2);
+  animation: kit-upd 1.6s ease-in-out infinite; }
+@keyframes kit-upd { 0%, 60%, 100% { translate: 0 0; } 30% { translate: 0 -4px; } }
+.ib.upd.busy { animation: none; opacity: .6; }
+
+/* a glass card in the middle of a screen */
+.card { margin: auto; width: min(340px, 100%); box-sizing: border-box; padding: 22px 20px; border-radius: 28px;
+  background: var(--glass); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 16px 50px rgba(0, 0, 0, .3); color: var(--ink); display: flex; flex-direction: column; align-items: center; gap: 14px;
+  animation: kit-rise .3s cubic-bezier(.2, 1.3, .4, 1) both; scale: var(--ui); }
+@keyframes kit-rise { from { transform: translateY(24px) scale(.96); opacity: 0; } }
+.card .cta { width: 92px; height: 92px; font-size: 54px; margin: 6px 0; }
+.row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.acts { display: flex; align-items: center; gap: 22px; }
+/* settings rows: an icon and a slider or a switch */
+.sl { align-self: stretch; display: flex; align-items: center; gap: 12px; font-size: 26px; }
+.sl input { flex: 1; min-width: 0; height: 36px; margin: 0; accent-color: var(--accent); touch-action: pan-x; }
+.sl .gap { flex: 1; }
+.sw { width: 52px; height: 30px; border-radius: 15px; background: rgba(29, 36, 51, .25); position: relative; transition: background .15s; flex: none; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .3); transition: transform .15s; }
+.sw[aria-checked="true"] { background: var(--accent); }
+.sw[aria-checked="true"]::after { transform: translateX(22px); }
+/* the language sheet: native names in two columns, the device's language across the top; it does not grow on tablets */
+.langs-sheet .card { scale: 1; }
+.langs { align-self: stretch; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+  max-height: calc(var(--app-h, 100dvh) - var(--top) - var(--bottom) - 140px); overflow-y: auto; touch-action: pan-y; }
+.langs button { min-height: 40px; padding: 6px 10px; border-radius: 14px; background: rgba(29, 36, 51, .08);
+  font-size: 16px; font-weight: 600; color: var(--ink); }
+.langs button.on { background: var(--accent); color: #fff; }
+.langs button.auto { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.langs button:active { transform: scale(.96); }
+.ver { position: fixed; bottom: calc(6px + var(--bottom)); right: calc(10px + var(--right)); font-size: 11px; opacity: .45; color: #fff; }
+
+/* a phone on its side: little height, compact cards */
+@media (orientation: landscape) and (max-height: 540px) {
+  .screen { padding-top: calc(var(--top) + 8px); padding-bottom: calc(var(--bottom) + 8px); }
+  .card { padding: 14px 20px; gap: 10px; }
+  .card .cta { width: 76px; height: 76px; font-size: 44px; margin: 2px 0; }
+  .langs-sheet .card { width: min(580px, 100%); }
+  .langs { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: calc(var(--app-h, 100dvh) - var(--top) - var(--bottom) - 104px); }
+  .langs button { min-height: 34px; padding: 4px 8px; font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) { .ib.upd, .card, .screen { animation: none; } }

@@ -87,18 +87,6 @@ test('skipping a ramp means hitting the wall or falling into the gap', () => {
   assert.fail('no set piece with a missing ramp found');
 });
 
-test('sw.js has the same VERSION as core.js', () => {
-  const sw = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
-  assert.equal(/const VERSION = '([^']+)'/.exec(sw)[1], VERSION);
-});
-
-test('sw.js caches every file in public/', () => {
-  const sw = fs.readFileSync(new URL('../public/sw.js', import.meta.url), 'utf8');
-  const root = new URL('../public/', import.meta.url);
-  const files = fs.readdirSync(root, { recursive: true }).filter((f) => fs.statSync(new URL(f, root)).isFile() && f !== 'sw.js' && !f.startsWith('music/'));   // music has its own cache
-  for (const f of files) assert.ok(sw.includes(`'${f}'`), `${f} is not in ASSETS`);
-});
-
 // Regression: rolling onto a ramp from the side used to turn the step in the ground into a vertical
 // speed of step / dt and launch the ball tens of rows up (behind the camera, the page froze).
 test('rolling onto a ramp from the side does not launch the ball', () => {
