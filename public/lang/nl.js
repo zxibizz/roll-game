@@ -2,6 +2,7 @@
 export default {
   "app.name": "Balletje",
   "app.desc": "Rol een balletje over een eindeloze baan: zonder reclame, werkt offline",
+  "hub": "Alle spellen",
   "a11y.prevBall": "Vorig balletje",
   "a11y.nextBall": "Volgend balletje",
   "a11y.playAgain": "Nog een keer",

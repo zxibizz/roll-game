@@ -2,6 +2,7 @@
 export default {
   "app.name": "コロコロ",
   "app.desc": "終わりのない道でボールを転がそう：広告なし、オフラインで遊べます",
+  "hub": "すべてのゲーム",
   "a11y.prevBall": "前のボール",
   "a11y.nextBall": "次のボール",
   "a11y.playAgain": "もう一度",

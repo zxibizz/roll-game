@@ -3478,6 +3478,8 @@ document.addEventListener('click', (e) => {
 // The language: the device's by default, the globe on the home screen picks another one (choosing reloads the page)
 const langs = langSheet({ beforeReload: persist, words: false });   // the device's language: the globe and its name, no words
 on('btnLang', () => langs.open());
+// opened inside the hub (all the family's games on one address, the game under its own path): a button back to it
+$('btnHub').hidden = new URL('..', location.href).pathname === new URL('.', location.href).pathname;
 
 const KEYS = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 };
 const KEYS_Y = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 };

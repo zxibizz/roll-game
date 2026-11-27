@@ -2,6 +2,7 @@
 export default {
   "app.name": "Kugel",
   "app.desc": "Roll eine Kugel über eine endlose Strecke: ohne Werbung, funktioniert offline",
+  "hub": "Alle Spiele",
   "a11y.prevBall": "Vorherige Kugel",
   "a11y.nextBall": "Nächste Kugel",
   "a11y.playAgain": "Nochmal spielen",

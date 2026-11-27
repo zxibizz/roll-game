@@ -2,6 +2,7 @@
 export default {
   "app.name": "滚滚球",
   "app.desc": "让小球在无尽的路上滚动：无广告，可离线游玩",
+  "hub": "全部游戏",
   "a11y.prevBall": "上一个球",
   "a11y.nextBall": "下一个球",
   "a11y.playAgain": "再玩一次",

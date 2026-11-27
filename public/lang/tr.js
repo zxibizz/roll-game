@@ -2,6 +2,7 @@
 export default {
   "app.name": "Yuvarlan",
   "app.desc": "Bir topu sonsuz bir yolda yuvarla: reklamsız, internetsiz çalışır",
+  "hub": "Tüm oyunlar",
   "a11y.prevBall": "Önceki top",
   "a11y.nextBall": "Sonraki top",
   "a11y.playAgain": "Tekrar oyna",

@@ -2,6 +2,7 @@
 export default {
   "app.name": "Roll",
   "app.desc": "Roll a ball down an endless track: no ads, works offline",
+  "hub": "All games",
   "a11y.prevBall": "Previous ball",
   "a11y.nextBall": "Next ball",
   "a11y.playAgain": "Play again",

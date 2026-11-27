@@ -2,6 +2,7 @@
 export default {
   "app.name": "Kulka",
   "app.desc": "Tocz kulkę po niekończącej się trasie: bez reklam, działa offline",
+  "hub": "Wszystkie gry",
   "a11y.prevBall": "Poprzednia kulka",
   "a11y.nextBall": "Następna kulka",
   "a11y.playAgain": "Zagraj jeszcze raz",

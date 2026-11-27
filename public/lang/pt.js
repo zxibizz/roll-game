@@ -2,6 +2,7 @@
 export default {
   "app.name": "Bolinha",
   "app.desc": "Role uma bolinha por uma pista sem fim: sem anúncios, funciona offline",
+  "hub": "Todos os jogos",
   "a11y.prevBall": "Bolinha anterior",
   "a11y.nextBall": "Próxima bolinha",
   "a11y.playAgain": "Jogar de novo",

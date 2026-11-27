@@ -2,6 +2,7 @@
 export default {
   "app.name": "Bolita",
   "app.desc": "Haz rodar una bolita por un camino sin fin: sin anuncios, funciona sin conexión",
+  "hub": "Todos los juegos",
   "a11y.prevBall": "Bolita anterior",
   "a11y.nextBall": "Bolita siguiente",
   "a11y.playAgain": "Jugar otra vez",

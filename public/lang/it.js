@@ -2,6 +2,7 @@
 export default {
   "app.name": "Pallina",
   "app.desc": "Fai rotolare una pallina su una strada infinita: senza pubblicità, funziona offline",
+  "hub": "Tutti i giochi",
   "a11y.prevBall": "Pallina precedente",
   "a11y.nextBall": "Pallina successiva",
   "a11y.playAgain": "Gioca ancora",
