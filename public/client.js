@@ -376,17 +376,25 @@ function hillSheets(i) {
 function bakeOf(i) {   // a biome's pair of canvases with the steps left to paint it
   let b = baked.find((v) => v.i === i && v.W === W && v.H === H);
   if (b) return b;
-  baked = baked.filter((v) => v.W === W && v.H === H);
+  // after a change of size: the old pair of the same shape (the resolution stepped down) stays on screen while the new
+  // one is painted a sheet at a time, so there is no hitch in a run
+  const old = baked.find((v) => v.i === i && !v.left.length && Math.abs(v.W / v.H - W / H) < 0.01);
+  baked = baked.filter((v) => (v.W === W && v.H === H) || (v !== old && v.free()));
   while (baked.length > 1) baked.splice(baked[0].i === Math.floor(phaseK) ? 1 : 0, 1)[0].free();   // two pairs at most, the one on screen among them
   const make = () => { const c = document.createElement('canvas'); c.width = Math.ceil((W + 2 * PAD()) * SKY_Q); c.height = Math.ceil(H * SKY_Q); const g = c.getContext('2d'); g.setTransform(SKY_Q, 0, 0, SKY_Q, PAD() * SKY_Q, 0); return g; };
   const sky = make(), hills = make(), on = (g, f) => () => { const was = ctx, p = P; ctx = g; P = PAL[i]; bakeQ = SKY_Q; try { f(); } finally { ctx = was; P = p; bakeQ = 1; } };
   const grainOver = (atop) => () => { if (atop) ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = grain(ctx, dpr); ctx.fillRect(-PAD(), 0, W + 2 * PAD(), H); };
-  b = { i, W, H, sky: sky.canvas, hills: hills.canvas, free() { this.sky.width = this.hills.width = 0; },
+  b = { i, W, H, old, sky: sky.canvas, hills: hills.canvas, free() { this.sky.width = this.hills.width = 0; this.old?.free(); },
     left: [...skySheets(i).map((f) => on(sky, f)), on(sky, grainOver(false)), ...hillSheets(i).map((f) => on(hills, f)), on(hills, grainOver(true))] };
   baked.push(b);
   return b;
 }
-const whole = (b) => { while (b.left.length) b.left.shift()(); return b; };
+function whole(b) {   // ready to be laid down
+  if (b.old && mode === 'play') { if (bakeTick % 4 === 0 && b.left.length) b.left.shift()(); if (b.left.length) return b.old; }
+  while (b.left.length) b.left.shift()();
+  if (b.old) { b.old.free(); b.old = null; }
+  return b;
+}
 let bakeTick = 0;
 function bakeAhead() {   // one step every few frames; the next biome's as soon as this one is there
   if (++bakeTick % 4 || mode !== 'play') return;

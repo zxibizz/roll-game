@@ -67,8 +67,8 @@
   .ib.solid { background: var(--glass); box-shadow: var(--cut); color: var(--ink); }
   .cup { color: #e09b00; }
 
-  #home h1 { margin: 4vh 0 0; line-height: 0; animation: bob 2.8s ease-in-out infinite; }   /* letters cut from paper: lang.js */
-  #home h1 canvas { display: block; position: static; max-width: 94vw; }
+  #home h1 { margin: 4vh 0 0; line-height: 0; }   /* letters cut from paper: lang.js */
+  #home h1 canvas { display: block; position: static; max-width: 94vw; animation: bob 2.8s ease-in-out infinite; }
   @keyframes bob { 50% { transform: translateY(-7px); } }
   #homeBest { margin-top: 14px; }
   .cta { width: 104px; height: 104px; border-radius: 50%; background: var(--cta); color: var(--cta-ink); font-size: 60px;
@@ -173,7 +173,7 @@
     .langs { grid-template-columns: repeat(4, minmax(0, 1fr)); max-height: calc(var(--app-h, 100dvh) - var(--top) - var(--bottom) - 104px); }
     .langs button { min-height: 34px; padding: 4px 8px; font-size: 15px; }
   }
-  @media (prefers-reduced-motion: reduce) { #home h1 span, #home .cta { animation: none; } }
+  @media (prefers-reduced-motion: reduce) { #home h1 canvas, #home .cta { animation: none; } }
 </style>
 </head>
 <body>

@@ -26,11 +26,16 @@ initI18n({ app: IN_HUB ? 'hub' : 'roll', langs: GAME_LANGS });
 // the title on the home screen: letters cut from coloured paper on one light sheet, as large as the name allows
 const h1 = typeof document !== 'undefined' && document.querySelector('h1[data-t-name]');
 if (h1) {
-  const name = t('app.name'), cv = document.createElement('canvas'), most = Math.min(innerWidth, 640), u = Math.min(3, devicePixelRatio || 1);
+  const name = t('app.name'), cv = document.createElement('canvas'), u = Math.min(3, devicePixelRatio || 1);
   const draw = (size) => nameCanvas(cv, name, size, 'system-ui, sans-serif', u, ['#e4574b', '#ef9b34', '#2f8f8a', '#8a5bb5', '#3f83c6']);
-  let size = Math.min(130, most * 0.27);
-  draw(size);
-  if (cv.width / u > most * 0.9) draw(size *= most * 0.9 / (cv.width / u));
+  let of = '';
+  const fit = () => {
+    if (of === (of = innerWidth + 'x' + innerHeight)) return;
+    const most = Math.min(innerWidth, 640), size = Math.min(130, most * 0.27, innerWidth > innerHeight ? innerHeight * 0.16 : 1e9);
+    draw(size);
+    if (cv.width / u > most * 0.9) draw(size * most * 0.9 / (cv.width / u));
+  };
+  fit(); addEventListener('resize', fit);
   cv.setAttribute('aria-hidden', 'true');
   h1.setAttribute('aria-label', name); h1.replaceChildren(cv);
 }
