@@ -12,7 +12,7 @@ import { t } from './kit/i18n.js';
 import { perfStrip } from './kit/perf.js';
 import { World, setFinalBiome, VERSION, LANES, HALF, BIOME_SECS, secOf, secStart, secPos, R, INSET, BOX_H, RAMP_H, LOW_H, LOW_Z0, LOW_Z1, MAGNET_T, SHIELD_T, FLY_T, FLY_H, CAM_H, CAM_BACK, laneX, clamp, mulberry } from './core.js';
 import { grain, nameCanvas } from './paper.js';
-import { loadArt, loadAll, hasArt, aspect, picture, haze } from './art.js';
+import { loadArt, loadAll, hasArt, aspect, picture, haze, standIn } from './art.js';
 import { initAudio, setHum, sfx, haptic, muffleMusic, audioTap } from './sounds.js';
 
 const $ = (id) => document.getElementById(id);
@@ -48,7 +48,7 @@ function cleanCanvas() {
 const $hud = $('hud'), $score = $('score'), $starN = $('starN'), $hudStars = $('hudStars'), $hint = $('hint');
 const $home = $('home'), $pause = $('pause'), $over = $('over');
 
-const SLAB = 0.35, VIEW = 46;       // track thickness, rows drawn ahead
+const VIEW = 46;       // rows drawn ahead
 const VIEW_FAR = 20;                // and this many more in the last biome, where the road ahead loops and rolls
 const PITCH = 0.5;
 const CAM_FOLLOW = 0.6;             // how much of the ball's sideways move the camera repeats
@@ -461,7 +461,7 @@ function setPhase(z) {
 
 // ---- Game flow ----
 function setMode(m) {
-  mode = m;
+  mode = m; standIn.on = m !== 'home';
   $home.hidden = m !== 'home'; $pause.hidden = m !== 'pause'; $over.hidden = m !== 'over';
   $hud.hidden = m === 'home' || m === 'shot'; hudStar = null;
   if (m !== 'play' && m !== 'count') flushHoming();   // nothing hangs in mid-air over a pause; the counter is right

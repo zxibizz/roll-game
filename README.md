@@ -34,7 +34,7 @@ Site: `https://roll.games.bubas.cc`.
 - The track is usually 5 lanes wide and comes in sections of 5 seconds each (45 rows at the start, 120 at the top speed).
   Every section has its own colour and is 3 % faster (9 → 24 rows per second, the top speed from section 35). The first 8 rows of a section are free of obstacles; the first sections are sparse.
 - Hills: downhill speeds the ball up, uphill slows it down; on flat ground it settles back to the section's speed.
-- Ramps: a bright orange springboard, the same in every biome, glowing on the grass, with white arrows running up
+- Ramps: a bright orange springboard, the same in every biome, with white arrows running up
   it — so it does not read as an obstacle. It throws the ball higher and farther than a jump (the camera rises
   with it). Behind it a wall of obstacles spans the whole width: the ramp is the easy way over, a jump works too.
   In the first two sections every lane has a ramp, later every lane has one or has one right next to it. The ball
@@ -114,6 +114,9 @@ Site: `https://roll.games.bubas.cc`.
   | Land of robots | robots, antenna masts, batteries; steel plates with neon seams | a rover with a beacon | a factory, a dish, robots, a rocket | drones, rockets; a city on the horizon |
   | Space | crystals, alien mushrooms | a flying saucer | crystals, a glass dome, a rocket | comets, rockets; nebulas, a ringed planet |
 
+  The look is cut paper (since 0.29.0): sheets of sky, hills and road with grain, a soft shadow and a cream edge;
+  things are pictures with the same cream edge, two poses for those that move. Far things are not see-through: the
+  picture is opaque and its silhouette in the haze's colour is laid over it (`haze` in `art.js`).
   All of it but the walker is looks only (the hit box is the same block) and is placed by the row number, so it is
   the same every time for the same track. Nothing in the air or on the islands looks like a walker, but for the
   farm's cow, which also grazes on islands well away from the road.
@@ -206,7 +209,9 @@ jump — only when something is 0.75 s ahead, and one never steers round anythin
 ## Layout
 
 - `public/` — the game: `index.html` (screens), `client.js` (drawing, input, screens), `core.js` (world), `sounds.js`
-  (the game's sounds, the hum and the wind), `lang.js` and `lang/` (the game's words), `music/`, `version.js` and
+  (the game's sounds, the hum and the wind), `paper.js` (a paper sheet, its
+  grain and shadow, the name in paper letters), `art.js` and `art/` (the pictures: 16 WebP sheets, `map.js` says where
+  each thing lies; the farm loads first, the rest one by one), `lang.js` and `lang/` (the game's words), `music/`, `version.js` and
   `sw.js` (the version and the offline cache), `manifest*.webmanifest`, `icons/`.
 - `public/kit/` — the shell from [game-kit](https://github.com/zxibizz/game-kit) (since 0.28.0): the window and the
   canvas, the resolution stepping down on slow devices, sound and music, the update button, the language and settings
@@ -227,5 +232,5 @@ jump — only when something is 0.75 s ahead, and one never steers round anythin
 
 `public/icons/`: the coral ball on a green road winding up through the sky to the horizon, three stars ahead of it, a
 rainbow and the sun (`icon-512`, `icon-192` — maskable, everything that matters inside the middle 80 %;
-`apple-touch-icon` 180 px; `favicon-64` — the ball alone, large, for a browser tab). They are drawn on a canvas by a
-script outside the repository; to change them, redraw all four at once.
+`apple-touch-icon` 180 px; `favicon-64` — the ball alone, large, for a browser tab). They are cut from
+paper with the game's own `paper.js` by a script outside the repository; to change them, redraw all four at once.

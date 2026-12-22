@@ -3,6 +3,7 @@
 import { SHEETS } from './art/map.js';
 
 const FIRST = ['farm1', 'farm2', 'pets', 'move1'];   // the home screen and the first minute
+export const standIn = { on: true };   // off on the home screen: a thing still on the way is not there yet, nothing can be hit by it
 const spots = new Map(), levels = {}, coming = {};
 for (const [sheet, things] of Object.entries(SHEETS)) for (const [name, at] of Object.entries(things)) spots.set(name, { sheet, at });
 
@@ -40,6 +41,7 @@ export function picture(g, name, x, y, w) {
   const { sheet, at } = spots.get(name), h = w * at[3] / at[2], set = levels[sheet];
   if (!set) {
     load(sheet);
+    if (!standIn.on) return;
     g.fillStyle = '#fffaf0'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w * 0.48, h * 0.5, 0, 0, 7); g.fill();
     g.fillStyle = '#b9b3a6'; g.beginPath(); g.ellipse(x + w / 2, y + h / 2, w * 0.43, h * 0.45, 0, 0, 7); g.fill();
     return;
