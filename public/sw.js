@@ -1,9 +1,27 @@
 // The offline cache of the game; the logic is in kit/sw-core.js. tools/release.mjs writes VERSION and ASSETS: run it
 // for every release (`node tools/release.mjs X.Y.Z`) and after adding or removing a file (`--assets`).
 // Music is not part of a version: it has its own cache, `roll-music-1` (the same name as before game-kit).
-const VERSION = '0.28.7';
+const VERSION = '0.29.0';
 const ASSETS = [
   './',
+  'art.js',
+  'art/autumn.webp',
+  'art/candy.webp',
+  'art/dino.webp',
+  'art/farm1.webp',
+  'art/farm2.webp',
+  'art/fly1.webp',
+  'art/fly2.webp',
+  'art/magic2.webp',
+  'art/map.js',
+  'art/move1.webp',
+  'art/move2.webp',
+  'art/move3.webp',
+  'art/pets.webp',
+  'art/sea.webp',
+  'art/spooky1.webp',
+  'art/tech.webp',
+  'art/winter.webp',
   'client.js',
   'core.js',
   'hubnav.js',
@@ -62,6 +80,7 @@ const ASSETS = [
   'manifest.tr.webmanifest',
   'manifest.webmanifest',
   'manifest.zh.webmanifest',
+  'paper.js',
   'sounds.js',
   'version.js',
 ];
