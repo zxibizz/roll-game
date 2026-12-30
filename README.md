@@ -213,6 +213,8 @@ jump — only when something is 0.75 s ahead, and one never steers round anythin
   grain and shadow, the name in paper letters), `art.js` and `art/` (the pictures: 16 WebP sheets, `map.js` says where
   each thing lies; the farm loads first, the rest one by one), `lang.js` and `lang/` (the game's words), `music/`, `version.js` and
   `sw.js` (the version and the offline cache), `manifest*.webmanifest`, `icons/`.
+- `art/` — the painter's sheets (lossless WebP) and `pack.py`, which cuts them into `public/art/` (Python with pillow,
+  numpy and scipy); `icon.py` draws the icons (pillow and playwright).
 - `public/kit/` — the shell from [game-kit](https://github.com/zxibizz/game-kit) (since 0.28.0): the window and the
   canvas, the resolution stepping down on slow devices, sound and music, the update button, the language and settings
   sheets, `?perf`. **Not edited here**: change it in game-kit and run `node tools/kit-sync.mjs ../game-kit --ref vX.Y.Z`
@@ -233,4 +235,4 @@ jump — only when something is 0.75 s ahead, and one never steers round anythin
 `public/icons/`: the coral ball on a green road winding up through the sky to the horizon, three stars ahead of it, a
 rainbow and the sun (`icon-512`, `icon-192` — maskable, everything that matters inside the middle 80 %;
 `apple-touch-icon` 180 px; `favicon-64` — the ball alone, large, for a browser tab). They are cut from
-paper with the game's own `paper.js` by a script outside the repository; to change them, redraw all four at once.
+paper with the game's own `paper.js` by `art/icon.py`, all four at once.
